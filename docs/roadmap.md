@@ -79,6 +79,10 @@ Multi-stage Dockerfile, compose with seeded dev placeholders, verify the README 
 ## Beyond the slice (iterate)
 
 - **Phase 7** - Production NixOS deploy (homelab, domain, TLS).
+- **Phase 7b (proposed 2026-12-24, not decided)** - Deploy to mainstream cloud tooling, as a learning exercise alongside the homelab deploy. Pick up once phase 5 slice 2 has merged. Settle first: [ADR 0006](adr/0006-docker-and-nix.md) rejected Kubernetes on complexity and cost, so this needs an amendment or a new ADR.
+  1. AWS via Terraform, with a budget alert set before anything else, then CI deploys, monitoring and a tested rollback. Tear it down when idle.
+  2. A local, throwaway Kubernetes cluster (kind or k3d). Break it on purpose and write up the diagnosis.
+  - Rule: AI may draft the config, but nothing is applied until I can say what changed, why, how it was tested, how it could fail, and how to undo it.
 - **Phase 8** - SSH surface: wish, pubkey auth, anonymous fallback, the internal token-exchange endpoint + service credential ([ADR 0008](adr/0008-ssh-public-key-authentication.md), [0016](adr/0016-asymmetric-jwt-signing.md)).
 - **Phase 9** - Refresh tokens ([ADR 0015](adr/0015-access-and-refresh-tokens.md)), the anonymous / offline local-file engine ([ADR 0014](adr/0014-engine-as-library-state-follows-identity.md)), trigrams.
 - **Phase 10** - Demo polish: asciinema / gif, README, metrics dashboard.
