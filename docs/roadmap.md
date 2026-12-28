@@ -22,6 +22,21 @@ The slice is **password auth + bigrams + Docker-local**. Deliberately deferred (
 
 Stay **vertical** at every step. Get a thin request flowing through `mux → service → sqlc → Postgres → TUI` before deepening any one layer. This front-loads integration risk - auth and the cross-context transactional write, where bugs actually hide - instead of building a polished engine in isolation and discovering the wiring late.
 
+## Launch scope, 2026-12-27
+
+What remains before this project is called complete. Where it disagrees with the phases below or the [phase 5 plan](plans/phase-5-tui.md), this section wins.
+
+1. **Finish login** - connect the login screen and the saved token, add the register screen, and return to login on a 401. Slice 2 of the phase 5 plan.
+2. **Play another lesson** - the results screen leads into the next lesson instead of ending the program.
+3. **Keyboard heatmap** - slice 4 of the phase 5 plan. It makes the adaptive engine visible, which is why it stays in.
+4. **Tidy up and launch** - update the README and demo recording, and check the quickstart from a clean clone.
+
+Login merges before the heatmap starts, so `main` always holds something that could be launched.
+
+**Done when:** from a clean clone, a new user can register, play several lessons, watch the heatmap change, quit, and come back still logged in.
+
+**Future work, not needed for launch:** the session history screen and `GET /sessions`, engine tuning, Prometheus metrics, and everything under [Beyond the slice](#beyond-the-slice-iterate). The project already shows the engine, the transactional write and the API contract; more features would add less than finishing does.
+
 ## Phases
 
 Phase numbers align with the `phase-N` markers already in the code TODOs.

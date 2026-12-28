@@ -5,6 +5,9 @@
 > items the [minimal path to a demo](minimal-path-to-demo.md) deferred with a
 > trigger. Written 2026-09-19, after phase 4 closed and the demo was recorded.
 
+> **Scope cut, 2026-12-27.** Only slices 2 and 4 remain before launch; slices 3
+> and 5 are future work. See the [launch scope](../roadmap.md#launch-scope-2026-12-27).
+
 ## The rule this document is written under
 
 The same one the [minimal path](minimal-path-to-demo.md#the-rule-this-plan-is-written-under)
