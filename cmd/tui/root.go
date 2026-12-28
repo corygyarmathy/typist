@@ -70,6 +70,13 @@ func (m root) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// one and would render at a width it cannot discover.
 		m.width = msg.Width
 
+	case loggedInMsg:
+		c := NewClient(m.client.baseURL, msg.Token)
+		m.client = c
+		next := newLoadingScreen(m.ctx, m.client)
+		m.screen = next
+		return m, next.Init()
+
 	case lessonMsg:
 		next := newTypingScreen(m.width, openapi.Lesson(msg))
 		m.screen = next

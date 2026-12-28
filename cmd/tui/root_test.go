@@ -113,3 +113,29 @@ func TestRootFramesTheScreenWithoutMovingItsCaret(t *testing.T) {
 		t.Errorf("root cursor = %v, want the screen's %v unchanged", *outer.Cursor, *inner.Cursor)
 	}
 }
+
+// The loading screen must get the new client. If it does not, the user will
+// receive an authentication error when the next lesson is fetched.
+func TestRootCanLogin(t *testing.T) {
+	m := testRoot(t)
+
+	m.screen = newLoginScreen(m.ctx, m.client)
+
+	m = update(t, m, loggedInMsg{Token: "new-token"})
+	loadingSc, ok := m.screen.(loadingScreen)
+	if !ok {
+		t.Fatalf("screen after loggedInMsg = %T, want loadingScreen", m.screen)
+	}
+
+	if loadingSc.client.token != "new-token" {
+		t.Fatalf("loading screen client token after login = %s, want 'new-token'", loadingSc.client.token)
+	}
+
+	if m.client.token != "new-token" {
+		t.Fatalf("root client token after login = %s, want 'new-token'", m.client.token)
+	}
+
+	if m.client.baseURL != "http://example.invalid" {
+		t.Fatalf("root base URL after login = %s, want 'http://example.invalid'", m.client.baseURL)
+	}
+}
