@@ -22,7 +22,7 @@
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
             # Go toolchain
-            go_1_26
+            go_1_27
             gopls
             gotools
             golangci-lint
@@ -48,7 +48,7 @@
             # Dev-only placeholder; config.go's prod guard rejects it when APP_ENV=production.
             export JWT_SECRET="dev-only-change-me"
             export GOFLAGS="-mod=readonly"
-            # The flake's go_1_26 is the only toolchain; fail loudly rather than
+            # The flake's go_1_27 is the only toolchain; fail loudly rather than
             # silently downloading one if go.mod ever outruns nixpkgs.
             export GOTOOLCHAIN="local"
             echo "typist dev shell"
