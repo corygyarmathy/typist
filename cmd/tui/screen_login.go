@@ -22,11 +22,12 @@ type loginFailedMsg struct{ err error }
 // loginScreen shows its own failures rather than sending errMsg: a wrong
 // password or an unreachable server can both be retried from here with enter.
 type loginScreen struct {
-	ctx      context.Context // stored here b/c tea.Cmd() can't take it
-	client   *Client
-	email    textinput.Model
-	password textinput.Model
-	err      error
+	ctx         context.Context // stored here b/c tea.Cmd() can't take it
+	client      *Client
+	email       textinput.Model
+	password    textinput.Model
+	registering bool
+	err         error
 }
 
 func newLoginScreen(ctx context.Context, client *Client) loginScreen {
@@ -40,10 +41,11 @@ func newLoginScreen(ctx context.Context, client *Client) loginScreen {
 	email.Focus()
 
 	return loginScreen{
-		ctx:      ctx,
-		client:   client,
-		email:    email,
-		password: password,
+		ctx:         ctx,
+		client:      client,
+		email:       email,
+		password:    password,
+		registering: false,
 	}
 }
 
@@ -70,10 +72,19 @@ func (s loginScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 			}
 			return s, nil
 		}
+		if msg.String() == "ctrl+r" {
+			s.err = nil
+			s.registering = !s.registering
+			return s, nil
+		}
 		if msg.String() == "enter" {
 			email, password := s.email.Value(), s.password.Value()
+			submit := s.client.Login
+			if s.registering {
+				submit = s.client.Register
+			}
 			return s, func() tea.Msg {
-				token, err := s.client.Login(s.ctx, email, password)
+				token, err := submit(s.ctx, email, password)
 				if err != nil {
 					return loginFailedMsg{err: err}
 				}
@@ -92,6 +103,11 @@ func (s loginScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 
 func (s loginScreen) View() tea.View {
 	var out string
+	if s.registering {
+		out += "\nRegistering user. Press Ctrl+R to login.\n"
+	} else {
+		out += "\nLogging in. Press Ctrl+R to register.\n"
+	}
 	out += "\nEmail "
 	out += s.email.View()
 	out += "\nPassword "

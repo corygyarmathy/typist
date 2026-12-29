@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -54,6 +55,7 @@ func typeText(t *testing.T, s loginScreen, text string) loginScreen {
 var (
 	tabKey   = tea.KeyPressMsg{Code: tea.KeyTab}
 	enterKey = tea.KeyPressMsg{Code: tea.KeyEnter}
+	ctrlRKey = tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl}
 )
 
 // filledLoginScreen is a login screen with both fields typed in. The email has
@@ -155,5 +157,65 @@ func TestLoginFailureIsShownOnTheLoginScreenNotByRoot(t *testing.T) {
 	if content := ansi.Strip(m.View().Content); !strings.Contains(content, "invalid credentials") {
 		t.Errorf("view.Content = %q, want it to contain the problem detail %q",
 			content, "invalid credentials")
+	}
+}
+
+// Both modes share one form and end in the same message, so the endpoint is the
+// only thing that shows which request was made. Toggling must also keep what
+// was already typed.
+func TestLoginScreenCtrlRSwitchesBetweenLoginAndRegister(t *testing.T) {
+	tests := []struct {
+		name    string
+		toggles int
+		want    string
+	}{
+		{name: "opens in login mode", toggles: 0, want: "/api/v1/auth/login"},
+		{name: "one press registers", toggles: 1, want: "/api/v1/auth/register"},
+		{name: "a second press goes back to login", toggles: 2, want: "/api/v1/auth/login"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			paths := make(chan string, 1)
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				paths <- r.URL.Path
+				_, _ = w.Write([]byte(`{"token":"jwt","expires_in":3600}`))
+			}))
+			t.Cleanup(srv.Close)
+
+			s := filledLoginScreen(t, NewClient(srv.URL, ""))
+			for range tt.toggles {
+				s, _ = pressLogin(t, s, ctrlRKey)
+			}
+
+			_, cmd := pressLogin(t, s, enterKey)
+			if cmd == nil {
+				t.Fatal("Update on enter returned a nil command, want the submit command")
+			}
+			msg := cmd()
+			if _, ok := msg.(loggedInMsg); !ok {
+				t.Fatalf("submit command returned %#v, want loggedInMsg", msg)
+			}
+			if got := <-paths; got != tt.want {
+				t.Errorf("request path = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// An error from one mode says nothing about the other, so "invalid email or
+// password" must not still be showing once the user switches to registering.
+func TestLoginScreenCtrlRClearsTheError(t *testing.T) {
+	s := newLoginScreen(context.Background(), NewClient("http://example.invalid", ""))
+	next, _ := s.Update(loginFailedMsg{err: errors.New("invalid credentials")})
+	s = next.(loginScreen)
+	if content := ansi.Strip(s.View().Content); !strings.Contains(content, "invalid credentials") {
+		t.Fatalf("view.Content = %q, want the error shown before toggling", content)
+	}
+
+	s, _ = pressLogin(t, s, ctrlRKey)
+
+	if content := ansi.Strip(s.View().Content); strings.Contains(content, "invalid credentials") {
+		t.Errorf("view.Content = %q, want the error cleared", content)
 	}
 }
