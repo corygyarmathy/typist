@@ -51,6 +51,11 @@ func TestRootSwapsScreensOnTheTransitionMessages(t *testing.T) {
 	if _, ok := m.screen.(resultsScreen); !ok {
 		t.Fatalf("screen after finishedMsg = %T, want resultsScreen", m.screen)
 	}
+
+	m = update(t, m, nextLessonMsg{})
+	if _, ok := m.screen.(loadingScreen); !ok {
+		t.Fatalf("screen after nextLessonMsg = %T, want loadingScreen", m.screen)
+	}
 }
 
 // The window size is kept as well as forwarded, because a screen constructed

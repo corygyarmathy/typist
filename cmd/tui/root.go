@@ -106,6 +106,11 @@ func (m root) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.screen = next
 		return m, next.Init()
 
+	case nextLessonMsg:
+		next := newLoadingScreen(m.ctx, m.client)
+		m.screen = next
+		return m, next.Init()
+
 	case errMsg:
 		// login / register if unauthorised
 		var se *statusError

@@ -32,3 +32,35 @@ func TestViewWrapsTheTextOnTheResultsScreen(t *testing.T) {
 			view.Content, "the \ncat sat")
 	}
 }
+
+// The next lesson is chosen from competency the submission updates, so asking
+// for one before the server has answered would get a lesson that ignores the
+// one just typed. Enter does nothing, and is not offered, until then.
+func TestResultsScreenOffersTheNextLessonOnlyOnceScored(t *testing.T) {
+	const prompt = "Press Enter for the next lesson"
+	var s screen = doneModel(t, []string{"the"}, 80)
+
+	if content := ansi.Strip(s.View().Content); strings.Contains(content, prompt) {
+		t.Errorf("view.Content before the summary = %q, want no prompt", content)
+	}
+	s, cmd := s.Update(enterKey)
+	if cmd != nil {
+		t.Fatalf("enter before the summary returned a command producing %T, want none", cmd())
+	}
+
+	s, _ = s.Update(summaryMsg{Wpm: 40, Accuracy: 0.9})
+
+	if content := ansi.Strip(s.View().Content); !strings.Contains(content, prompt) {
+		t.Errorf("view.Content after the summary = %q, want it to contain %q", content, prompt)
+	}
+	if _, cmd = s.Update(tabKey); cmd != nil {
+		t.Errorf("tab returned a command producing %T, want only enter to continue", cmd())
+	}
+	_, cmd = s.Update(enterKey)
+	if cmd == nil {
+		t.Fatal("enter after the summary returned a nil command, want nextLessonMsg")
+	}
+	if msg := cmd(); msg != (nextLessonMsg{}) {
+		t.Errorf("enter after the summary produced %#v, want nextLessonMsg", msg)
+	}
+}
