@@ -24,26 +24,19 @@ The API is now available at `http://localhost:8080`. Health check:
 curl http://localhost:8080/healthz
 ```
 
-Every endpoint except registration and login is authenticated, so the TUI
-needs a bearer token. Register once (the password must be at least eight
-characters) and export the `token` from the response:
-
-```bash
-export TYPIST_TOKEN=$(curl -s -X POST http://localhost:8080/api/v1/auth/register \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"you@example.com","password":"correcthorse"}' | jq -r .token)
-```
-
-Then play a lesson:
+Then, in another terminal, start the TUI (this needs Go 1.26+):
 
 ```bash
 make tui
 ```
 
-The client reads `TYPIST_API_URL` (default `http://localhost:8080`) and
-`TYPIST_TOKEN`. The token is not yet persisted between shells - see the
-`$XDG_STATE_HOME` token storage row in
-[`docs/plans/minimal-path-to-demo.md`](docs/plans/minimal-path-to-demo.md).
+Press `ctrl+r` on the login screen to register. The password must be at least
+eight characters. You stay logged in between runs until the token expires: it is
+saved to `$XDG_STATE_HOME/typist/token.json`, or under `~/.local/state` if that
+variable is not set.
+
+The client connects to `http://localhost:8080`; set `TYPIST_API_URL` to use a
+different server.
 
 ## Demo
 
@@ -55,9 +48,7 @@ comes back as a server-derived `34 wpm, 96.2% accuracy`. The competency behind
 it moves in the same transaction.
 
 The recording is `docs/demo.cast`; `make demo-gif` re-renders the gif from it.
-This is the single-screen client described in
-[`docs/plans/minimal-path-to-demo.md`](docs/plans/minimal-path-to-demo.md) - no
-history, heatmap or login screen yet.
+It predates the login screen.
 
 ## What's interesting in here
 

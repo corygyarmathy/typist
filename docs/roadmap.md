@@ -35,7 +35,7 @@ Login merges before the heatmap starts, so `main` always holds something that co
 
 **Done when:** from a clean clone, a new user can register, play several lessons, watch the heatmap change, quit, and come back still logged in.
 
-**Future work, not needed for launch:** the session history screen and `GET /sessions`, engine tuning, Prometheus metrics, and everything under [Beyond the slice](#beyond-the-slice-iterate). The project already shows the engine, the transactional write and the API contract; more features would add less than finishing does.
+**Future work, not needed for launch:** the session history screen and `GET /sessions`, engine tuning, Prometheus metrics, keeping a finished lesson when its submission gets a 401, and everything under [Beyond the slice](#beyond-the-slice-iterate). The project already shows the engine, the transactional write and the API contract; more features would add less than finishing does.
 
 ## Phases
 
