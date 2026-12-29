@@ -14,6 +14,9 @@ import (
 // summaryMsg carries the server's scoring of the submitted session.
 type summaryMsg openapi.SessionSummary
 
+// nextLessonMsg indicates the next lesson should be displayed.
+type nextLessonMsg struct{}
+
 type resultsScreen struct {
 	lessonText
 	ctx     context.Context // stored here b/c tea.Cmd() can't take it
@@ -54,6 +57,13 @@ func (s resultsScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 	case summaryMsg:
 		summary := openapi.SessionSummary(msg)
 		s.summary = &summary
+
+	case tea.KeyPressMsg:
+		if msg.String() == "enter" {
+			if s.summary != nil {
+				return s, func() tea.Msg { return nextLessonMsg{} }
+			}
+		}
 	}
 
 	return s, nil
@@ -70,6 +80,8 @@ func (s resultsScreen) View() tea.View {
 			"%d wpm, %.1f%% accuracy\n",
 			s.summary.Wpm, s.summary.Accuracy*100,
 		)
+
+		out += "\nPress Enter for the next lesson.\n"
 	}
 
 	return tea.NewView(out)
