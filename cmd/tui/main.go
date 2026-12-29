@@ -1,6 +1,5 @@
-package main
-
 // the TUI client: (env vars, call, print)
+package main
 
 import (
 	"context"
@@ -9,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 )
@@ -29,11 +29,19 @@ func run() error {
 	defer stop()
 
 	baseURL := getDefault("TYPIST_API_URL", "http://localhost:8080")
-	token := getDefault("TYPIST_TOKEN", "")
+	store, err := NewTokenStore()
+	if err != nil {
+		return fmt.Errorf("creating new TokenStore: %w", err)
+	}
 
-	client := NewClient(baseURL, token)
+	token, err := store.LoadLive(time.Now())
+	if err != nil {
+		return fmt.Errorf("getting valid token: %w", err)
+	}
 
-	p := tea.NewProgram(initialModel(ctx, client))
+	client := NewClient(baseURL, token.Token)
+
+	p := tea.NewProgram(newRoot(ctx, client, store))
 	if _, err := p.Run(); err != nil {
 		return fmt.Errorf("running tea app: %w", err)
 	}

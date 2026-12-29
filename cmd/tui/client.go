@@ -13,7 +13,19 @@ import (
 	"time"
 
 	"github.com/corygyarmathy/typist/internal/openapi"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// with pointer receivers, the target must be var se *statusError;
+// errors.As(err, &se). Passing &statusError{} compiles and always
+// fails to match.
+type statusError struct {
+	Status int
+	err    error
+}
+
+func (e *statusError) Error() string { return e.err.Error() }
+func (e *statusError) Unwrap() error { return e.err }
 
 type Client struct {
 	client  *http.Client
@@ -77,7 +89,7 @@ func (c *Client) SubmitSession(ctx context.Context, sub openapi.SessionSubmissio
 		bodyReader,
 	)
 	if err != nil {
-		return openapi.SessionSummary{}, fmt.Errorf("constructing get request: %w", err)
+		return openapi.SessionSummary{}, fmt.Errorf("constructing post request: %w", err)
 	}
 
 	// set request headers
@@ -86,7 +98,7 @@ func (c *Client) SubmitSession(ctx context.Context, sub openapi.SessionSubmissio
 
 	res, err := c.client.Do(req)
 	if err != nil {
-		return openapi.SessionSummary{}, fmt.Errorf("making get request: %w", err)
+		return openapi.SessionSummary{}, fmt.Errorf("making post request: %w", err)
 	}
 	defer func() { _ = res.Body.Close() }()
 
@@ -104,7 +116,63 @@ func (c *Client) SubmitSession(ctx context.Context, sub openapi.SessionSubmissio
 	return summary, nil
 }
 
+func (c *Client) authBody(ctx context.Context, path string, body any) (openapi.TokenResponse, error) {
+	jsonData, err := json.Marshal(body)
+	if err != nil {
+		return openapi.TokenResponse{}, fmt.Errorf("JSON marshalling authentication body: %w", err)
+	}
+	bodyReader := bytes.NewReader(jsonData)
+
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodPost,
+		c.baseURL+path,
+		bodyReader,
+	)
+	if err != nil {
+		return openapi.TokenResponse{}, fmt.Errorf("constructing post request: %w", err)
+	}
+
+	// set request headers
+	req.Header.Set("Content-Type", "application/json")
+
+	res, err := c.client.Do(req)
+	if err != nil {
+		return openapi.TokenResponse{}, fmt.Errorf("making post request: %w", err)
+	}
+	defer func() { _ = res.Body.Close() }()
+
+	if res.StatusCode != http.StatusOK {
+		return openapi.TokenResponse{}, errorFromResponse(res)
+	}
+
+	var token openapi.TokenResponse
+	decoder := json.NewDecoder(res.Body)
+	err = decoder.Decode(&token)
+	if err != nil {
+		return openapi.TokenResponse{}, fmt.Errorf("decoding token response JSON: %w", err)
+	}
+
+	return token, nil
+}
+
+func (c *Client) Register(ctx context.Context, email, password string) (openapi.TokenResponse, error) {
+	addr := openapi_types.Email(email)
+	body := openapi.RegisterRequest{Email: addr, Password: password}
+	return c.authBody(ctx, "/api/v1/auth/register", body)
+}
+
+func (c *Client) Login(ctx context.Context, email, password string) (openapi.TokenResponse, error) {
+	addr := openapi_types.Email(email)
+	body := openapi.LoginRequest{Email: addr, Password: password}
+	return c.authBody(ctx, "/api/v1/auth/login", body)
+}
+
 func errorFromResponse(res *http.Response) error {
+	return &statusError{Status: res.StatusCode, err: errorBody(res)}
+}
+
+func errorBody(res *http.Response) error {
 	var maxBytes int64 = 4 * 1024
 	if strings.HasPrefix(res.Header.Get("Content-Type"), "application/problem+json") {
 		var problem openapi.Problem
@@ -114,7 +182,7 @@ func errorFromResponse(res *http.Response) error {
 			return fmt.Errorf("HTTP error: %d, decoding problem JSON: %w", res.StatusCode, err)
 		}
 		return fmt.Errorf(
-			"title: %v. status: %v detail %v. instance %v",
+			"title: %v, status: %v, detail: %v, instance: %v",
 			problem.Title, problem.Status, deref(problem.Detail), deref(problem.Instance),
 		)
 	}
@@ -129,6 +197,9 @@ func errorFromResponse(res *http.Response) error {
 }
 
 func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
 	return *s
 }
 
