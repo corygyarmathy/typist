@@ -75,6 +75,40 @@ func (c *Client) NextLesson(ctx context.Context) (openapi.Lesson, error) {
 	return lesson, nil
 }
 
+func (c *Client) GetProgress(ctx context.Context) (openapi.Competency, error) {
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodGet,
+		c.baseURL+"/api/v1/progress",
+		nil,
+	)
+	if err != nil {
+		return openapi.Competency{}, fmt.Errorf("constructing get request: %w", err)
+	}
+
+	// set request headers
+	req.Header.Set("Authorization", "Bearer "+c.token)
+
+	res, err := c.client.Do(req)
+	if err != nil {
+		return openapi.Competency{}, fmt.Errorf("making get request: %w", err)
+	}
+	defer func() { _ = res.Body.Close() }()
+
+	if res.StatusCode != http.StatusOK {
+		return openapi.Competency{}, errorFromResponse(res)
+	}
+
+	var competency openapi.Competency
+	decoder := json.NewDecoder(res.Body)
+	err = decoder.Decode(&competency)
+	if err != nil {
+		return openapi.Competency{}, fmt.Errorf("decoding competency JSON: %w", err)
+	}
+
+	return competency, nil
+}
+
 func (c *Client) SubmitSession(ctx context.Context, sub openapi.SessionSubmission) (openapi.SessionSummary, error) {
 	jsonData, err := json.Marshal(sub)
 	if err != nil {

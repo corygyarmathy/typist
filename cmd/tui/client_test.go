@@ -176,6 +176,72 @@ func TestClientNextLesson(t *testing.T) {
 	}
 }
 
+// The error handling is shared with NextLesson and covered there, so this checks
+// what is GetProgress's own: the request, the decoding, and that a failure still
+// carries its status.
+func TestClientGetProgress(t *testing.T) {
+	const testToken = "test-token"
+
+	progressServer := func(t *testing.T, status int, ctype, body string) *Client {
+		t.Helper()
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if got, want := r.Header.Get("Authorization"), "Bearer "+testToken; got != want {
+				t.Errorf("Authorization header = %q, want %q", got, want)
+			}
+			if got, want := r.Method, http.MethodGet; got != want {
+				t.Errorf("method = %q, want %q", got, want)
+			}
+			if got, want := r.URL.Path, "/api/v1/progress"; got != want {
+				t.Errorf("path = %q, want %q", got, want)
+			}
+			w.Header().Set("Content-Type", ctype)
+			w.WriteHeader(status)
+			_, _ = io.WriteString(w, body)
+		}))
+		t.Cleanup(srv.Close)
+		return NewClient(srv.URL, testToken)
+	}
+
+	t.Run("200 decodes the competency", func(t *testing.T) {
+		// A raw literal for the reason given in TestClientNextLesson: it
+		// asserts the wire format rather than a round trip through the tags.
+		client := progressServer(t, http.StatusOK, "application/json",
+			`{"target_wpm":40,"ngram_tier":50,"ngrams":{},`+
+				`"keys":{"e":{"score":0.75,"samples":12,"last_practiced":"2026-12-29T12:00:00Z"}}}`)
+
+		got, err := client.GetProgress(context.Background())
+		if err != nil {
+			t.Fatalf("GetProgress() error = %v, want nil", err)
+		}
+		key, ok := got.Keys["e"]
+		if !ok || len(got.Keys) != 1 {
+			t.Fatalf("Keys = %v, want only e", got.Keys)
+		}
+		if key.Score != 0.75 || key.Samples != 12 {
+			t.Errorf("Keys[e] = %+v, want score 0.75 from 12 samples", key)
+		}
+	})
+
+	t.Run("401 carries the status", func(t *testing.T) {
+		client := progressServer(t, http.StatusUnauthorized, "application/problem+json",
+			`{"title":"Unauthorized","status":401}`)
+
+		_, err := client.GetProgress(context.Background())
+		var se *statusError
+		if !errors.As(err, &se) || se.Status != http.StatusUnauthorized {
+			t.Errorf("GetProgress() error = %v, want a *statusError with status 401", err)
+		}
+	})
+
+	t.Run("200 with a body that is not JSON", func(t *testing.T) {
+		client := progressServer(t, http.StatusOK, "application/json", `{"keys": {`)
+
+		if _, err := client.GetProgress(context.Background()); err == nil {
+			t.Error("GetProgress() error = nil, want an error")
+		}
+	})
+}
+
 func TestClientSubmitSession(t *testing.T) {
 	const testToken = "test-token"
 
