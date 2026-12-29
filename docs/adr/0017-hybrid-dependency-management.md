@@ -28,7 +28,7 @@ Split dependency management by where each tool is strong:
 
 The closure delta is therefore in the commit from the moment the PR exists - durable in `git log` independent of the merge strategy or any repo setting.
 
-The workflow checks out and creates the PR using a stored token (`secrets.FLAKE_UPDATE_TOKEN`, a fine-grained PAT or GitHub App token with `contents: write` + `pull-requests: write`) rather than the default `GITHUB_TOKEN`, so the resulting PR triggers `ci.yml` like any normal PR. This preserves the property that flake bumps run full CI (lint/test/build _and_ the `dev-shell` job), not just the in-workflow shell build.
+The workflow checks out and creates the PR using a GitHub App token (`contents: write` + `pull-requests: write`, installed on this repository only) rather than the default `GITHUB_TOKEN`, so the resulting PR triggers `ci.yml` like any normal PR. This preserves the property that flake bumps run full CI (lint/test/build _and_ the `dev-shell` job), not just the in-workflow shell build.
 
 ## Consequences
 
@@ -42,10 +42,16 @@ The workflow checks out and creates the PR using a stored token (`secrets.FLAKE_
 **Negative**
 
 - Two tools instead of one, additional complexity.
-- Requires one stored credential (`FLAKE_UPDATE_TOKEN`) so the flake PR triggers CI. A PAT expires and must be rotated; a GitHub App token avoids expiry at the cost of more initial setup.
+- Requires one stored credential (`FLAKE_APP_PRIVATE_KEY`, the App's private key) so the flake PR triggers CI. The key does not expire, so a leaked copy works until it is deleted; the App's narrow permissions and single-repository installation limit what it can reach.
 - The flake updater opens one PR tracking `nixos-unstable`'s head, doesn't create separate PRs for each package.
 - Per-run cost: the dev-shell closure is built twice (before + after).
 - `flake.lock` metadata-only refreshes (`rev`/`narHash` churn with an identical closure) are never committed on their own; the lock advances only on the run where a package version actually changes, which also carries any pending metadata. This is intentional - the lock metadata has no value absent a closure change - but it means `flake.lock` is not kept maximally fresh between meaningful bumps.
+
+## Update (2026-12-29): GitHub App token instead of a PAT
+
+The original implementation used a fine-grained PAT (`FLAKE_UPDATE_TOKEN`). GitHub began rejecting it 91 days after it was stored, consistent with a 90-day expiry, and the updater failed daily from 2026-09-28 until it was replaced. A credential that needs manual renewal is a poor fit for automation whose purpose is to keep dependencies fresh without manual work.
+
+The workflow now creates an installation token on each run with `actions/create-github-app-token`. The token lasts at most an hour and is revoked when the job ends, and the PR is attributed to the App rather than to the author. A PAT with no expiry was the simpler alternative; it was rejected because every step that uses the credential would then hold a permanent one.
 
 ## Alternatives considered
 
