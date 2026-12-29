@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -180,5 +181,55 @@ func TestRootWarnsWhenTheTokenCannotBeSaved(t *testing.T) {
 		if !strings.Contains(content, want) {
 			t.Errorf("View() = %q, want it to contain %q", content, want)
 		}
+	}
+}
+
+// Only a 401 is fixed by logging in again. The errors come from the loading
+// screen's own request, so this also fails if a screen stops wrapping with %w
+// and root can no longer see the status.
+func TestRootReturnsToLoginOnlyOnA401(t *testing.T) {
+	tests := []struct {
+		name      string
+		status    int
+		wantLogin bool
+	}{
+		{name: "unauthorized", status: http.StatusUnauthorized, wantLogin: true},
+		{name: "server error", status: http.StatusInternalServerError, wantLogin: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client, _ := loginServer(t, tt.status, "application/problem+json",
+				`{"title":"Error","detail":"from the server"}`)
+			m := testRoot(t)
+			m.client = client
+			m.screen = newLoadingScreen(m.ctx, client)
+
+			m = update(t, m, m.Init()())
+
+			if _, ok := m.screen.(loginScreen); ok != tt.wantLogin {
+				t.Errorf("screen = %T, want loginScreen: %t", m.screen, tt.wantLogin)
+			}
+			if fatal := m.err != nil; fatal == tt.wantLogin {
+				t.Errorf("root.err = %v, want an error: %t", m.err, !tt.wantLogin)
+			}
+			content := m.View().Content
+			if got := strings.Contains(content, "session has expired"); got != tt.wantLogin {
+				t.Errorf("View() = %q, want the expiry message: %t", content, tt.wantLogin)
+			}
+		})
+	}
+}
+
+// A user can log in twice in one run, so a warning from the first save must not
+// outlive a second one that worked.
+func TestRootClearsTheSaveWarningOnTheNextLogin(t *testing.T) {
+	m := testRoot(t)
+	m.warning = "left over from an earlier login"
+
+	m = update(t, m, loggedInMsg{Token: "new-token"})
+
+	if m.warning != "" {
+		t.Errorf("warning = %q, want it cleared", m.warning)
 	}
 }

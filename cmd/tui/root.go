@@ -5,7 +5,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -83,6 +85,7 @@ func (m root) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width = msg.Width
 
 	case loggedInMsg:
+		m.warning = ""
 		err := m.store.Save(openapi.TokenResponse(msg), time.Now())
 		if err != nil {
 			m.warning = err.Error()
@@ -104,6 +107,15 @@ func (m root) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, next.Init()
 
 	case errMsg:
+		// login / register if unauthorised
+		var se *statusError
+		if errors.As(msg, &se) && se.Status == http.StatusUnauthorized {
+			next := newLoginScreen(m.ctx, m.client)
+			next.err = errors.New("session has expired, re-authenticate")
+			m.screen = next
+			return m, next.Init()
+		}
+
 		m.err = msg
 		return m, nil
 	}
