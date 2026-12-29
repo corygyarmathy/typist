@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -62,5 +64,43 @@ func TestResultsScreenOffersTheNextLessonOnlyOnceScored(t *testing.T) {
 	}
 	if msg := cmd(); msg != (nextLessonMsg{}) {
 		t.Errorf("enter after the summary produced %#v, want nextLessonMsg", msg)
+	}
+}
+
+// The heatmap is an extra on top of the score, so failing to fetch it says so
+// in its place and leaves the score and the next lesson available.
+func TestResultsScreenShowsTheHeatmapAfterTheSummary(t *testing.T) {
+	tests := []struct {
+		name   string
+		status int
+		body   string
+		want   string
+	}{
+		{name: "fetched", status: http.StatusOK, body: `{"keys":{}}`, want: "q w e r t y"},
+		{name: "failed", status: http.StatusInternalServerError, body: `{}`, want: "Heatmap unavailable"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client, calls := loginServer(t, tt.status, "application/json", tt.body)
+			results := doneModel(t, []string{"the"}, 80)
+			results.ctx, results.client = context.Background(), client
+
+			s, cmd := results.Update(summaryMsg{Wpm: 40, Accuracy: 0.9})
+			if got := calls.Load(); got != 0 {
+				t.Fatalf("requests after Update = %d, want 0: the call belongs in the returned command", got)
+			}
+			if cmd == nil {
+				t.Fatal("summaryMsg returned a nil command, want the progress request")
+			}
+			s, _ = s.Update(cmd())
+
+			content := ansi.Strip(s.View().Content)
+			for _, want := range []string{tt.want, "40 wpm", "Press Enter for the next lesson"} {
+				if !strings.Contains(content, want) {
+					t.Errorf("view.Content = %q, want it to contain %q", content, want)
+				}
+			}
+		})
 	}
 }

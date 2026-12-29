@@ -14,6 +14,11 @@ import (
 // summaryMsg carries the server's scoring of the submitted session.
 type summaryMsg openapi.SessionSummary
 
+// competencyMsg carries the user's competency returned from the server.
+type competencyMsg openapi.Competency
+
+type competencyFailedMsg struct{}
+
 // nextLessonMsg indicates the next lesson should be displayed.
 type nextLessonMsg struct{}
 
@@ -22,6 +27,7 @@ type resultsScreen struct {
 	ctx     context.Context // stored here b/c tea.Cmd() can't take it
 	client  *Client
 	summary *openapi.SessionSummary
+	heatmap string
 }
 
 func newResultsScreen(ctx context.Context, client *Client, width int, acc *accumulator) resultsScreen {
@@ -57,6 +63,19 @@ func (s resultsScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 	case summaryMsg:
 		summary := openapi.SessionSummary(msg)
 		s.summary = &summary
+		return s, func() tea.Msg {
+			competency, err := s.client.GetProgress(s.ctx)
+			if err != nil {
+				return competencyFailedMsg{}
+			}
+			return competencyMsg(competency)
+		}
+
+	case competencyMsg:
+		s.heatmap = renderHeatmap(openapi.Competency(msg))
+
+	case competencyFailedMsg:
+		s.heatmap = "Heatmap unavailable"
 
 	case tea.KeyPressMsg:
 		if msg.String() == "enter" {
@@ -80,6 +99,8 @@ func (s resultsScreen) View() tea.View {
 			"%d wpm, %.1f%% accuracy\n",
 			s.summary.Wpm, s.summary.Accuracy*100,
 		)
+
+		out += s.heatmap
 
 		out += "\nPress Enter for the next lesson.\n"
 	}
