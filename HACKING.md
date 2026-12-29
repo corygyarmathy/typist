@@ -95,7 +95,11 @@ Both bots are subject to the same required checks as any PR; the workflows only
 _schedule_ the merge, never bypass the gate (ADR 0023).
 
 - **flake updater** (`.github/workflows/flake-update.yml`) - flips on auto-merge
-  for its own PR inline (`gh pr merge --auto --squash`) using `FLAKE_UPDATE_TOKEN`.
+  for its own PR inline (`gh pr merge --auto --squash`) as the
+  `typist-flake-update` GitHub App. Each run creates a short-lived token from the
+  `FLAKE_APP_CLIENT_ID` variable and the `FLAKE_APP_PRIVATE_KEY` secret. The key
+  has no expiry; to replace it, generate a new one in the App's settings, update
+  the secret, then delete the old key.
 - **Dependabot** (`.github/workflows/dependabot-auto-merge.yml`) - triggered on
   `pull_request`, gated `if: github.actor == 'dependabot[bot]'`, flips on
   auto-merge with an elevated `GITHUB_TOKEN`.
