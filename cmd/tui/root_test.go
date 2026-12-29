@@ -2,6 +2,9 @@ package main
 
 import (
 	"context"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -12,7 +15,7 @@ import (
 // stops at the screen swap, before the new screen's Init would issue a request.
 func testRoot(t *testing.T) root {
 	t.Helper()
-	return newRoot(context.Background(), NewClient("http://example.invalid", "token"))
+	return newRoot(context.Background(), NewClient("http://example.invalid", "token"), NewTokenStoreIn(t.TempDir()))
 }
 
 // update runs one message through root and returns the result as a root, which
@@ -137,5 +140,45 @@ func TestRootCanLogin(t *testing.T) {
 
 	if m.client.baseURL != "http://example.invalid" {
 		t.Fatalf("root base URL after login = %s, want 'http://example.invalid'", m.client.baseURL)
+	}
+}
+
+// Without a token the lesson request can only fail, so root has to start on
+// the login screen instead.
+func TestNewRootWithoutATokenStartsOnLogin(t *testing.T) {
+	m := newRoot(
+		context.Background(),
+		NewClient("http://example.invalid", ""),
+		NewTokenStoreIn(t.TempDir()),
+	)
+
+	if _, ok := m.screen.(loginScreen); !ok {
+		t.Errorf("newRoot screen = %T, want loginScreen", m.screen)
+	}
+}
+
+// The login itself worked, so failing to save the token warns the user but does
+// not stop them from playing.
+func TestRootWarnsWhenTheTokenCannotBeSaved(t *testing.T) {
+	// A regular file where the store expects its directory makes Save fail.
+	notADir := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(notADir, nil, 0o600); err != nil {
+		t.Fatalf("writing file: %v", err)
+	}
+
+	m := testRoot(t)
+	m.store = NewTokenStoreIn(notADir)
+	m.screen = newLoginScreen(m.ctx, m.client)
+
+	m = update(t, m, loggedInMsg{Token: "new-token"})
+	if _, ok := m.screen.(loadingScreen); !ok {
+		t.Fatalf("screen after loggedInMsg = %T, want loadingScreen", m.screen)
+	}
+
+	content := m.View().Content
+	for _, want := range []string{"Warning:", "Loading lesson..."} {
+		if !strings.Contains(content, want) {
+			t.Errorf("View() = %q, want it to contain %q", content, want)
+		}
 	}
 }

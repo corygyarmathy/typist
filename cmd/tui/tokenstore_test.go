@@ -121,6 +121,57 @@ func TestTokenStoreLoadMalformed(t *testing.T) {
 	}
 }
 
+// Only a live token comes back. Every other state of the file means "log in
+// again", so it is an empty token rather than an error that stops the program.
+func TestTokenStoreLoadLive(t *testing.T) {
+	// Expires an hour after testIssued, so now alone decides live or expired.
+	const savedFile = `{"token":"jwt-abc","expires_at":"2026-09-22T13:00:00Z"}`
+
+	tests := []struct {
+		name string
+		file string // contents of the token file; empty means no file
+		now  time.Time
+		want string
+	}{
+		{name: "live", file: savedFile, now: testIssued, want: "jwt-abc"},
+		{name: "expired", file: savedFile, now: testIssued.Add(2 * time.Hour), want: ""},
+		{name: "corrupt", file: `{"token":`, now: testIssued, want: ""},
+		{name: "missing", file: "", now: testIssued, want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if tt.file != "" {
+				if err := os.WriteFile(filepath.Join(dir, testFilename), []byte(tt.file), 0o600); err != nil {
+					t.Fatalf("writing token file: %v", err)
+				}
+			}
+
+			got, err := NewTokenStoreIn(dir).LoadLive(tt.now)
+			if err != nil {
+				t.Fatalf("LoadLive() error = %v, want nil", err)
+			}
+			if got.Token != tt.want {
+				t.Errorf("LoadLive() token = %q, want %q", got.Token, tt.want)
+			}
+		})
+	}
+}
+
+// A failure that logging in would not fix still reaches the caller. A directory
+// where the file should be is one that fails the same way for any user.
+func TestTokenStoreLoadLiveReportsOtherErrors(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, testFilename), 0o700); err != nil {
+		t.Fatalf("making directory: %v", err)
+	}
+
+	if _, err := NewTokenStoreIn(dir).LoadLive(testIssued); err == nil {
+		t.Error("LoadLive() error = nil, want an error")
+	}
+}
+
 func TestStoredTokenLive(t *testing.T) {
 	tests := []struct {
 		name      string

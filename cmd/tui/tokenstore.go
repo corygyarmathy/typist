@@ -2,7 +2,9 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"time"
@@ -11,6 +13,8 @@ import (
 )
 
 type TokenStore struct{ dir string }
+
+var errCorruptToken = errors.New("corrupt token file")
 
 // NewTokenStoreIn takes the dir as given, returning a TokenStore
 func NewTokenStoreIn(dir string) *TokenStore {
@@ -69,7 +73,7 @@ func (s *TokenStore) Load() (storedToken, error) {
 	var token storedToken
 	err = json.Unmarshal(file, &token)
 	if err != nil {
-		return storedToken{}, fmt.Errorf("unmarshalling stored token: %w", err)
+		return storedToken{}, fmt.Errorf("%w: %w", errCorruptToken, err)
 	}
 
 	return token, nil
@@ -78,6 +82,26 @@ func (s *TokenStore) Load() (storedToken, error) {
 // check if JWT is live (not expired)
 func (t storedToken) Live(now time.Time) bool {
 	return now.Before(t.ExpiresAt)
+}
+
+// LoadLive loads valid and live tokens, returns the storedToken. Returns empty
+// if not found or corrupt and an error otherwise.
+func (s *TokenStore) LoadLive(now time.Time) (storedToken, error) {
+	token, err := s.Load()
+	if err != nil {
+		switch {
+		case errors.Is(err, errCorruptToken), errors.Is(err, fs.ErrNotExist):
+			return storedToken{}, nil
+		default:
+			return storedToken{}, fmt.Errorf("loading token from store: %w", err)
+		}
+
+	}
+	if !token.Live(now) {
+		return storedToken{}, nil
+	}
+
+	return token, nil
 }
 
 func stateDir() (string, error) { // which directory does this machine use for application state

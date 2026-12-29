@@ -5,6 +5,8 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/corygyarmathy/typist/internal/openapi"
@@ -29,18 +31,28 @@ type screen interface {
 type errMsg error
 
 type root struct {
-	ctx    context.Context // stored here b/c tea.Cmd() can't take it
-	client *Client
-	screen screen
-	width  int
-	err    error
+	ctx     context.Context // stored here b/c tea.Cmd() can't take it
+	client  *Client
+	store   *TokenStore
+	screen  screen
+	width   int
+	warning string
+	err     error
 }
 
-func newRoot(ctx context.Context, client *Client) root {
+func newRoot(ctx context.Context, client *Client, store *TokenStore) root {
+	var sc screen
+	switch client.token {
+	case "":
+		sc = newLoginScreen(ctx, client)
+	default:
+		sc = newLoadingScreen(ctx, client)
+	}
 	return root{
 		ctx:    ctx,
 		client: client,
-		screen: newLoadingScreen(ctx, client),
+		screen: sc,
+		store:  store,
 	}
 }
 
@@ -71,6 +83,10 @@ func (m root) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width = msg.Width
 
 	case loggedInMsg:
+		err := m.store.Save(openapi.TokenResponse(msg), time.Now())
+		if err != nil {
+			m.warning = err.Error()
+		}
 		c := NewClient(m.client.baseURL, msg.Token)
 		m.client = c
 		next := newLoadingScreen(m.ctx, m.client)
@@ -106,6 +122,9 @@ func (m root) View() tea.View {
 	}
 
 	inner := m.screen.View()
+	if m.warning != "" {
+		inner.Content += fmt.Sprintf("\nWarning: %s\n", m.warning)
+	}
 	view := tea.NewView(inner.Content + "\nPress ctrl+c to quit.\n")
 	view.Cursor = inner.Cursor
 	return view
