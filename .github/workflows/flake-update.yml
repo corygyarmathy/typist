@@ -56,6 +56,9 @@ jobs:
       - name: Build the updated dev-shell closure (also validates it builds)
         run: nix develop --profile "$RUNNER_TEMP/after" -c true
 
+      - name: Regenerate code with the updated tools
+        run: nix develop -c make openapi sqlc
+
       - name: Compute the closure delta
         id: diff
         run: |
