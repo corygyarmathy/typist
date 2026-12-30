@@ -5,8 +5,9 @@ tracks per-key and per-ngram competency separately, generates lessons
 targeted at your current weak points, and progressively introduces new
 characters and ngram patterns as you improve.
 
-> Status: under construction. See [`docs/architecture.md`](/docs/architecture.md)
-> for the design and [`docs/adr/`](/docs/adr/) for the decisions behind it.
+See [`docs/architecture.md`](/docs/architecture.md) for the design,
+[`docs/adr/`](/docs/adr/) for the decisions behind it, and
+[`docs/roadmap.md`](/docs/roadmap.md) for what is done and what comes next.
 
 ## Quickstart
 
@@ -15,7 +16,7 @@ Bring up the API and Postgres:
 ```bash
 git clone https://github.com/corygyarmathy/typist
 cd typist
-docker compose -f deploy/docker/compose.yaml up
+docker compose -f deploy/docker/compose.yaml up --build
 ```
 
 The API is now available at `http://localhost:8080`. Health check:
@@ -40,15 +41,13 @@ different server.
 
 ## Demo
 
-![One lesson played end to end in the TUI](docs/demo.gif)
+![Registering, playing two lessons and unlocking a new key in the TUI](docs/demo.gif)
 
-One lesson, start to finish: the server generates it from the keys this user
-has unlocked, the client types it under force-correction, and the submission
-comes back as a server-derived `34 wpm, 96.2% accuracy`. The competency behind
-it moves in the same transaction.
+A new user registers and plays two lessons, restarting in between without
+logging in again. The heatmap after each lesson shows how well they type each
+key. The second lesson unlocks `n`, and the third is built around it.
 
 The recording is `docs/demo.cast`; `make demo-gif` re-renders the gif from it.
-It predates the login screen.
 
 ## What's interesting in here
 
@@ -84,7 +83,8 @@ See [`api/bruno/README.md`](api/bruno/README.md) for the workflow.
 
 A Go modular monolith exposing a REST API consumed by a Bubble Tea TUI
 client. Postgres for persistence; goose for migrations; sqlc for queries;
-JWT for auth. Single binary, deployed via Docker or a NixOS module.
+JWT for auth. The server is a single binary, packaged with Docker; a NixOS
+module is planned.
 
 See [`docs/architecture.md`](docs/architecture.md) for the long version.
 

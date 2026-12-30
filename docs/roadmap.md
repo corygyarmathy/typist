@@ -24,7 +24,9 @@ Stay **vertical** at every step. Get a thin request flowing through `mux → ser
 
 ## Launch scope, 2026-12-27
 
-What remains before this project is called complete. Where it disagrees with the phases below or the [phase 5 plan](plans/phase-5-tui.md), this section wins.
+> **Done, 2026-12-30.** All four items are finished, and the quickstart was followed from a clean clone.
+
+What had to be finished before this project was called complete. Where it disagrees with the phases below or the [phase 5 plan](plans/phase-5-tui.md), this section wins.
 
 1. **Finish login** - connect the login screen and the saved token, add the register screen, and return to login on a 401. Slice 2 of the phase 5 plan.
 2. **Play another lesson** - the results screen leads into the next lesson instead of ending the program.
