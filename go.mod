@@ -16,7 +16,7 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgerrcode v0.0.0-20250907135507-afb5586c32a6
-	github.com/jackc/pgx/v5 v5.14.0
+	github.com/jackc/pgx/v5 v5.14.1
 	github.com/oapi-codegen/runtime v1.10.1
 	github.com/pressly/goose/v3 v3.30.2
 	golang.org/x/crypto v0.62.0
