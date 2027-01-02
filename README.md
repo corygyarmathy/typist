@@ -9,6 +9,10 @@ See [`docs/architecture.md`](/docs/architecture.md) for the design,
 [`docs/adr/`](/docs/adr/) for the decisions behind it, and
 [`docs/roadmap.md`](/docs/roadmap.md) for what is done and what comes next.
 
+## Motivation
+
+I spend a lot of time typing at a computer. Writing is an excellent way of both communicating and thinking, and decreasing the friction required to do so through getting better at typing is important to me. I've used a lot of typing trainers, and while I liked _aspects_ of each tool, I found myself rotating between three different tools to practice different aspects of typing. With `typist`, I aimed to combine that functionality into one typing trainer.
+
 ## Demo
 
 ![Registering, playing two lessons and unlocking a new key in the TUI](docs/demo.gif)
@@ -17,7 +21,7 @@ See [`docs/architecture.md`](/docs/architecture.md) for the design,
 > logging in again. The heatmap after each lesson shows how well they type each
 > key. The second lesson unlocks `n`, and the third is built around it.
 
-## Quickstart
+## Quick Start
 
 Bring up the API and Postgres:
 
@@ -77,6 +81,11 @@ for exploring the API interactively - log in once and the JWT is captured for
 subsequent requests. Open the folder in Bruno and pick the `Local` environment.
 See [`api/bruno/README.md`](api/bruno/README.md) for the workflow.
 
+## Usage
+
+- Type the lesson text.
+- Press `Ctrl+C` to end the lesson.
+
 ## Architecture (TL;DR)
 
 A Go modular monolith exposing a REST API consumed by a Bubble Tea TUI
@@ -93,6 +102,10 @@ See [`docs/architecture.md`](docs/architecture.md) for the long version.
 - [Monkeytype](https://monkeytype.com)
 - [typ.ing](https://typ.ing)
 - [terminal.shop](https://terminal.shop)
+
+## Contributing
+
+Please see [`HACKING.md`](/HACKING.md) for contribution information and instructions.
 
 ## License
 
