@@ -1,13 +1,21 @@
 # typist
 
 An adaptive typing trainer with a Go backend and TUI client. The trainer
-tracks per-key and per-ngram competency separately, generates lessons
+tracks per-key _and_ per-[ngram](https://en.wikipedia.org/wiki/N-gram) competency separately, generates lessons
 targeted at your current weak points, and progressively introduces new
 characters and ngram patterns as you improve.
 
 See [`docs/architecture.md`](/docs/architecture.md) for the design,
 [`docs/adr/`](/docs/adr/) for the decisions behind it, and
 [`docs/roadmap.md`](/docs/roadmap.md) for what is done and what comes next.
+
+## Demo
+
+![Registering, playing two lessons and unlocking a new key in the TUI](docs/demo.gif)
+
+> A new user registers and plays two lessons, restarting in between without
+> logging in again. The heatmap after each lesson shows how well they type each
+> key. The second lesson unlocks `n`, and the third is built around it.
 
 ## Quickstart
 
@@ -38,16 +46,6 @@ variable is not set.
 
 The client connects to `http://localhost:8080`; set `TYPIST_API_URL` to use a
 different server.
-
-## Demo
-
-![Registering, playing two lessons and unlocking a new key in the TUI](docs/demo.gif)
-
-A new user registers and plays two lessons, restarting in between without
-logging in again. The heatmap after each lesson shows how well they type each
-key. The second lesson unlocks `n`, and the third is built around it.
-
-The recording is `docs/demo.cast`; `make demo-gif` re-renders the gif from it.
 
 ## What's interesting in here
 
